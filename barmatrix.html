@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BarMatrix — Тренажер базовых коктейлей</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0B0D12',
+            graphite: '#141821',
+            borderDark: '#232938',
+            emeraldAccent: '#10B981',
+            purpleAccent: '#8B5CF6',
+            azureAccent: '#38BDF8',
+            amberAccent: '#F59E0B',
+            redAccent: '#EF4444',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0B0D12;
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0D12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232938;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glow-purple {
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.28);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+    }
+    .glow-azure {
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian text-gray-100 selection:bg-purpleAccent/30 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-borderDark">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-purpleAccent/15 border border-purpleAccent/40 flex items-center justify-center text-purpleAccent glow-purple shrink-0">
+          <!-- Cocktail Glass SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 22h8" />
+            <path d="M12 11v11" />
+            <path d="m19 3-7 8-7-8Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">BarMatrix</h1>
+          <p class="text-[11px] text-gray-400 mt-0.5 hidden sm:block">Тренажер базовых коктейлей</p>
+        </div>
+      </div>
+
+      <!-- Stats: Learned & Streak -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Learned Counter -->
+        <div class="flex items-center gap-1.5 bg-graphite border border-borderDark px-3 py-1.5 rounded-xl" title="Выучено коктейлей">
+          <svg class="w-4 h-4 text-emeraldAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          <span class="text-xs sm:text-sm font-bold text-white"><span id="header-learned">0</span><span class="text-gray-500 font-medium">/22</span></span>
+        </div>
+
+        <!-- Streak Counter -->
+        <div class="flex items-center gap-1.5 bg-graphite border border-borderDark px-3 py-1.5 rounded-xl" title="Серия верных ответов">
+          <svg class="w-4 h-4 text-amberAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+          <span id="header-streak" class="text-xs sm:text-sm font-bold text-white">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="w-full h-1 bg-graphite">
+      <div id="header-progress-bar" class="h-full bg-gradient-to-r from-purpleAccent via-azureAccent to-emeraldAccent transition-all duration-500" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="app-main" class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28">
+    <!-- Dynamic Tab Content Rendered Here -->
+  </main>
+
+  <!-- BOTTOM NAVIGATION (Mobile-first, clean on Desktop too) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-obsidian/95 backdrop-blur-md border-t border-borderDark">
+    <div class="max-w-3xl mx-auto px-3 py-2 grid grid-cols-3 gap-2">
+      <button onclick="switchTab('builder')" id="nav-builder" class="nav-btn flex flex-col items-center justify-center py-2 px-2 rounded-xl transition-all">
+        <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2h12l-1.5 14a4 4 0 0 1-4 3.5h-1a4 4 0 0 1-4-3.5L6 2Z" />
+          <path d="M6 7h12" />
+        </svg>
+        <span class="text-xs font-semibold">Сборка</span>
+      </button>
+
+      <button onclick="switchTab('blitz')" id="nav-blitz" class="nav-btn flex flex-col items-center justify-center py-2 px-2 rounded-xl transition-all">
+        <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+        <span class="text-xs font-semibold">Блиц</span>
+      </button>
+
+      <button onclick="switchTab('matrix')" id="nav-matrix" class="nav-btn flex flex-col items-center justify-center py-2 px-2 rounded-xl transition-all">
+        <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span class="text-xs font-semibold">Матрица</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- CUSTOM MODAL FOR CONFIRMATIONS / MESSAGES -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-graphite border border-borderDark rounded-2xl max-w-sm w-full p-5 shadow-2xl fade-in">
+      <h3 id="modal-title" class="text-lg font-bold text-white mb-2">Подтверждение</h3>
+      <p id="modal-text" class="text-sm text-gray-300 mb-5 leading-relaxed"></p>
+      <div class="flex gap-2.5 justify-end">
+        <button id="modal-cancel" class="px-4 py-2.5 rounded-xl bg-obsidian border border-borderDark text-sm font-semibold text-gray-300 hover:text-white transition">Отмена</button>
+        <button id="modal-confirm" class="px-4 py-2.5 rounded-xl bg-redAccent text-sm font-semibold text-white hover:bg-red-500 transition">Сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    // =========================================================================
+    // 1. DATA: FORMULAS, COCKTAILS (22), INGREDIENT CATALOG, METHODS, GLASSES
+    // =========================================================================
+
+    const FORMULAS = {
+      sour: {
+        id: 'sour',
+        name: 'Сауэр',
+        shortName: 'Сауэр',
+        ratio: 'База ~50 мл + Кислое ~25 мл + Сладкое ~15–20 мл',
+        rule: 'Крепкая база (~50 мл) + цитрусовый сок (~25 мл) + сироп или ликёр (~15–20 мл). Всегда готовится методом Шейк.',
+        methodHint: 'Шейк',
+        color: 'text-azureAccent',
+        bg: 'bg-azureAccent/10 border-azureAccent/30',
+      },
+      stir: {
+        id: 'stir',
+        name: 'Крепкие / Стир',
+        shortName: 'Крепкие',
+        ratio: 'Только алкоголь + модификаторы (без соков)',
+        rule: 'Только крепкий алкоголь, вермуты, биттеры или сироп — никаких цитрусовых соков. Готовится методом Стир (в смесительном стакане со льдом).',
+        methodHint: 'Стир',
+        color: 'text-amberAccent',
+        bg: 'bg-amberAccent/10 border-amberAccent/30',
+      },
+      highball: {
+        id: 'highball',
+        name: 'Хайбол / Лонг',
+        shortName: 'Хайбол',
+        ratio: 'База 50 мл + Газированный топ 100–150 мл',
+        rule: 'Крепкая база (50 мл) + газированный топ (100–150 мл) в высокий бокал Хайбол со льдом. Метод: Билд.',
+        methodHint: 'Билд',
+        color: 'text-emeraldAccent',
+        bg: 'bg-emeraldAccent/10 border-emeraldAccent/30',
+      },
+      spritz: {
+        id: 'spritz',
+        name: 'Спритц',
+        shortName: 'Спритц',
+        ratio: 'Аперитив : Просекко : Содовая (~2 : 3 : 1)',
+        rule: 'Аперитив или ликёр + Просекко + Содовая в пропорции ~2:3:1. Собирается методом Билд в Винный бокал со льдом.',
+        methodHint: 'Билд',
+        color: 'text-orange-400',
+        bg: 'bg-orange-400/10 border-orange-400/30',
+      },
+      special: {
+        id: 'special',
+        name: 'Кофе, сливки и шоты',
+        shortName: 'Кофе/Шоты',
+        ratio: 'Кофейные хиты, сливочная классика и слоистые шоты',
+        rule: 'Популярные классические хиты бара на основе кофейного или сливочного ликёра. Обращай внимание на метод (Шейк, Билд или Слоями).',
+        methodHint: 'Разные',
+        color: 'text-purpleAccent',
+        bg: 'bg-purpleAccent/10 border-purpleAccent/30',
+      },
+    };
+
+    const COCKTAILS = [
+      // 1. SOUR (6)
+      {
+        id: 'whiskey-sour',
+        name: 'Whiskey Sour',
+        formula: 'sour',
+        baseCategory: 'Бурбон/Виски',
+        baseSpirit: 'Бурбон',
+        ingredients: ['Бурбон', 'Лимонный сок', 'Сахарный сироп', 'Белок'],
+        recipe: [
+          { name: 'Бурбон', amount: '50 мл' },
+          { name: 'Лимонный сок', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '20 мл' },
+          { name: 'Белок', amount: '15 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Рокс',
+        garnish: 'Цедра/вишня',
+      },
+      {
+        id: 'daiquiri',
+        name: 'Daiquiri',
+        formula: 'sour',
+        baseCategory: 'Ром',
+        baseSpirit: 'Белый ром',
+        ingredients: ['Белый ром', 'Сок лайма', 'Сахарный сироп'],
+        recipe: [
+          { name: 'Белый ром', amount: '60 мл' },
+          { name: 'Сок лайма', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '15 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Купе',
+        garnish: 'Долька лайма',
+      },
+      {
+        id: 'margarita',
+        name: 'Margarita',
+        formula: 'sour',
+        baseCategory: 'Текила',
+        baseSpirit: 'Текила',
+        ingredients: ['Текила', 'Трипл сек', 'Сок лайма'],
+        recipe: [
+          { name: 'Текила', amount: '50 мл' },
+          { name: 'Трипл сек', amount: '20 мл' },
+          { name: 'Сок лайма', amount: '25 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Купе',
+        garnish: 'Соляная кромка и лайм',
+      },
+      {
+        id: 'cosmopolitan',
+        name: 'Cosmopolitan',
+        formula: 'sour',
+        baseCategory: 'Водка',
+        baseSpirit: 'Водка',
+        ingredients: ['Водка', 'Трипл сек', 'Сок лайма', 'Клюквенный морс'],
+        recipe: [
+          { name: 'Водка', amount: '40 мл' },
+          { name: 'Трипл сек', amount: '15 мл' },
+          { name: 'Сок лайма', amount: '15 мл' },
+          { name: 'Клюквенный морс', amount: '30 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Купе',
+        garnish: 'Цедра апельсина',
+      },
+      {
+        id: 'amaretto-sour',
+        name: 'Amaretto Sour',
+        formula: 'sour',
+        baseCategory: 'Ликёры',
+        baseSpirit: 'Амаретто',
+        ingredients: ['Амаретто', 'Бурбон', 'Лимонный сок', 'Сахарный сироп', 'Белок'],
+        recipe: [
+          { name: 'Амаретто', amount: '45 мл' },
+          { name: 'Бурбон', amount: '15 мл' },
+          { name: 'Лимонный сок', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '10 мл' },
+          { name: 'Белок', amount: '15 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Рокс',
+        garnish: 'Цедра лимона и вишня',
+      },
+      {
+        id: 'pornstar-martini',
+        name: 'Pornstar Martini',
+        formula: 'sour',
+        baseCategory: 'Водка',
+        baseSpirit: 'Водка',
+        ingredients: ['Водка', 'Ликёр маракуйи', 'Пюре маракуйи', 'Сок лайма', 'Ванильный сироп'],
+        recipe: [
+          { name: 'Водка', amount: '45 мл' },
+          { name: 'Ликёр маракуйи', amount: '15 мл' },
+          { name: 'Пюре маракуйи', amount: '30 мл' },
+          { name: 'Сок лайма', amount: '15 мл' },
+          { name: 'Ванильный сироп', amount: '10 мл' },
+          { name: 'Просекко', amount: 'шот отдельно' },
+        ],
+        method: 'Шейк',
+        glass: 'Купе',
+        garnish: 'Половинка маракуйи (+ шот просекко)',
+      },
+
+      // 2. STIR (5)
+      {
+        id: 'negroni',
+        name: 'Negroni',
+        formula: 'stir',
+        baseCategory: 'Джин',
+        baseSpirit: 'Джин',
+        ingredients: ['Джин', 'Кампари', 'Красный вермут'],
+        recipe: [
+          { name: 'Джин', amount: '30 мл' },
+          { name: 'Кампари', amount: '30 мл' },
+          { name: 'Красный вермут', amount: '30 мл' },
+        ],
+        method: 'Стир',
+        glass: 'Рокс',
+        garnish: 'Цедра апельсина',
+      },
+      {
+        id: 'old-fashioned',
+        name: 'Old Fashioned',
+        formula: 'stir',
+        baseCategory: 'Бурбон/Виски',
+        baseSpirit: 'Бурбон',
+        ingredients: ['Бурбон', 'Сахарный сироп', 'Ангостура'],
+        recipe: [
+          { name: 'Бурбон', amount: '60 мл' },
+          { name: 'Сахарный сироп', amount: '10 мл' },
+          { name: 'Ангостура', amount: '3 дэша' },
+        ],
+        method: 'Стир',
+        glass: 'Рокс',
+        garnish: 'Цедра апельсина',
+      },
+      {
+        id: 'manhattan',
+        name: 'Manhattan',
+        formula: 'stir',
+        baseCategory: 'Бурбон/Виски',
+        baseSpirit: 'Бурбон',
+        ingredients: ['Бурбон', 'Красный вермут', 'Ангостура'],
+        recipe: [
+          { name: 'Бурбон', amount: '50 мл' },
+          { name: 'Красный вермут', amount: '25 мл' },
+          { name: 'Ангостура', amount: '2 дэша' },
+        ],
+        method: 'Стир',
+        glass: 'Купе',
+        garnish: 'Коктейльная вишня',
+      },
+      {
+        id: 'dry-martini',
+        name: 'Dry Martini',
+        formula: 'stir',
+        baseCategory: 'Джин',
+        baseSpirit: 'Джин',
+        ingredients: ['Джин', 'Сухой вермут'],
+        recipe: [
+          { name: 'Джин', amount: '60 мл' },
+          { name: 'Сухой вермут', amount: '10 мл' },
+        ],
+        method: 'Стир',
+        glass: 'Купе',
+        garnish: 'Оливка или цедра лимона',
+      },
+      {
+        id: 'boulevardier',
+        name: 'Boulevardier',
+        formula: 'stir',
+        baseCategory: 'Бурбон/Виски',
+        baseSpirit: 'Бурбон',
+        ingredients: ['Бурбон', 'Кампари', 'Красный вермут'],
+        recipe: [
+          { name: 'Бурбон', amount: '45 мл' },
+          { name: 'Кампари', amount: '30 мл' },
+          { name: 'Красный вермут', amount: '30 мл' },
+        ],
+        method: 'Стир',
+        glass: 'Рокс',
+        garnish: 'Цедра апельсина',
+      },
+
+      // 3. HIGHBALL (6)
+      {
+        id: 'gin-tonic',
+        name: 'Gin & Tonic',
+        formula: 'highball',
+        baseCategory: 'Джин',
+        baseSpirit: 'Джин',
+        ingredients: ['Джин', 'Тоник'],
+        recipe: [
+          { name: 'Джин', amount: '50 мл' },
+          { name: 'Тоник', amount: '150 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Долька лайма',
+      },
+      {
+        id: 'cuba-libre',
+        name: 'Cuba Libre',
+        formula: 'highball',
+        baseCategory: 'Ром',
+        baseSpirit: 'Белый ром',
+        ingredients: ['Белый ром', 'Кола', 'Сок лайма'],
+        recipe: [
+          { name: 'Белый ром', amount: '50 мл' },
+          { name: 'Кола', amount: '150 мл' },
+          { name: 'Сок лайма', amount: '10 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Долька лайма',
+      },
+      {
+        id: 'moscow-mule',
+        name: 'Moscow Mule',
+        formula: 'highball',
+        baseCategory: 'Водка',
+        baseSpirit: 'Водка',
+        ingredients: ['Водка', 'Имбирное пиво', 'Сок лайма'],
+        recipe: [
+          { name: 'Водка', amount: '50 мл' },
+          { name: 'Имбирное пиво', amount: '120 мл' },
+          { name: 'Сок лайма', amount: '15 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Лайм и мята',
+      },
+      {
+        id: 'mojito',
+        name: 'Mojito',
+        formula: 'highball',
+        baseCategory: 'Ром',
+        baseSpirit: 'Белый ром',
+        ingredients: ['Белый ром', 'Сок лайма', 'Сахарный сироп', 'Мята', 'Содовая'],
+        recipe: [
+          { name: 'Белый ром', amount: '50 мл' },
+          { name: 'Сок лайма', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '20 мл' },
+          { name: 'Мята', amount: 'пучок' },
+          { name: 'Содовая', amount: 'доверху' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Веточка мяты и лайм',
+      },
+      {
+        id: 'tom-collins',
+        name: 'Tom Collins',
+        formula: 'highball',
+        baseCategory: 'Джин',
+        baseSpirit: 'Джин',
+        ingredients: ['Джин', 'Лимонный сок', 'Сахарный сироп', 'Содовая'],
+        recipe: [
+          { name: 'Джин', amount: '50 мл' },
+          { name: 'Лимонный сок', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '15 мл' },
+          { name: 'Содовая', amount: '100 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Долька лимона',
+      },
+      {
+        id: 'long-island',
+        name: 'Long Island Iced Tea',
+        formula: 'highball',
+        baseCategory: 'Водка',
+        baseSpirit: '5 крепких (Водка/Джин/Ром/Текила/Трипл сек)',
+        ingredients: ['Водка', 'Джин', 'Белый ром', 'Текила', 'Трипл сек', 'Лимонный сок', 'Сахарный сироп', 'Кола'],
+        recipe: [
+          { name: 'Водка', amount: '15 мл' },
+          { name: 'Джин', amount: '15 мл' },
+          { name: 'Белый ром', amount: '15 мл' },
+          { name: 'Текила', amount: '15 мл' },
+          { name: 'Трипл сек', amount: '15 мл' },
+          { name: 'Лимонный сок', amount: '25 мл' },
+          { name: 'Сахарный сироп', amount: '15 мл' },
+          { name: 'Кола', amount: 'доверху' },
+        ],
+        method: 'Билд',
+        glass: 'Хайбол',
+        garnish: 'Долька лимона',
+      },
+
+      // 4. SPRITZ (2)
+      {
+        id: 'aperol-spritz',
+        name: 'Aperol Spritz',
+        formula: 'spritz',
+        baseCategory: 'Ликёры',
+        baseSpirit: 'Апероль',
+        ingredients: ['Апероль', 'Просекко', 'Содовая'],
+        recipe: [
+          { name: 'Апероль', amount: '60 мл' },
+          { name: 'Просекко', amount: '90 мл' },
+          { name: 'Содовая', amount: '30 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Винный',
+        garnish: 'Долька апельсина',
+      },
+      {
+        id: 'hugo-spritz',
+        name: 'Hugo Spritz',
+        formula: 'spritz',
+        baseCategory: 'Ликёры',
+        baseSpirit: 'Ликёр бузины',
+        ingredients: ['Ликёр бузины', 'Просекко', 'Содовая', 'Мята', 'Сок лайма'],
+        recipe: [
+          { name: 'Ликёр бузины', amount: '30 мл' },
+          { name: 'Просекко', amount: '100 мл' },
+          { name: 'Содовая', amount: '40 мл' },
+          { name: 'Мята', amount: 'пучок' },
+          { name: 'Сок лайма', amount: '10 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Винный',
+        garnish: 'Мята и лайм',
+      },
+
+      // 5. SPECIAL (3)
+      {
+        id: 'espresso-martini',
+        name: 'Espresso Martini',
+        formula: 'special',
+        baseCategory: 'Водка',
+        baseSpirit: 'Водка',
+        ingredients: ['Водка', 'Кофейный ликёр', 'Эспрессо', 'Сахарный сироп'],
+        recipe: [
+          { name: 'Водка', amount: '45 мл' },
+          { name: 'Кофейный ликёр', amount: '20 мл' },
+          { name: 'Эспрессо', amount: '30 мл' },
+          { name: 'Сахарный сироп', amount: '10 мл' },
+        ],
+        method: 'Шейк',
+        glass: 'Купе',
+        garnish: '3 кофейных зерна',
+      },
+      {
+        id: 'white-russian',
+        name: 'White Russian',
+        formula: 'special',
+        baseCategory: 'Водка',
+        baseSpirit: 'Водка',
+        ingredients: ['Водка', 'Кофейный ликёр', 'Сливки'],
+        recipe: [
+          { name: 'Водка', amount: '50 мл' },
+          { name: 'Кофейный ликёр', amount: '25 мл' },
+          { name: 'Сливки', amount: '25 мл' },
+        ],
+        method: 'Билд',
+        glass: 'Рокс',
+        garnish: 'Без гарниша',
+      },
+      {
+        id: 'b-52',
+        name: 'B-52',
+        formula: 'special',
+        baseCategory: 'Ликёры',
+        baseSpirit: 'Кофейный ликёр',
+        ingredients: ['Кофейный ликёр', 'Сливочный ликёр', 'Трипл сек'],
+        recipe: [
+          { name: 'Кофейный ликёр', amount: '20 мл' },
+          { name: 'Сливочный ликёр', amount: '20 мл' },
+          { name: 'Трипл сек', amount: '20 мл' },
+        ],
+        method: 'Слоями',
+        glass: 'Шот',
+        garnish: 'Без гарниша',
+      },
+    ];
+
+    const INGREDIENT_GROUPS = [
+      {
+        title: 'Крепкий алкоголь',
+        items: ['Водка', 'Джин', 'Белый ром', 'Бурбон', 'Текила'],
+      },
+      {
+        title: 'Ликёры и вермуты',
+        items: [
+          'Трипл сек', 'Кампари', 'Красный вермут', 'Сухой вермут',
+          'Амаретто', 'Апероль', 'Ликёр бузины', 'Ликёр маракуйи',
+          'Кофейный ликёр', 'Сливочный ликёр'
+        ],
+      },
+      {
+        title: 'Кислое, сладкое и прочее',
+        items: [
+          'Лимонный сок', 'Сок лайма', 'Сахарный сироп', 'Ванильный сироп',
+          'Белок', 'Ангостура', 'Мята', 'Клюквенный морс',
+          'Пюре маракуйи', 'Эспрессо', 'Сливки'
+        ],
+      },
+      {
+        title: 'Топы и газировка',
+        items: ['Содовая', 'Тоник', 'Кола', 'Имбирное пиво', 'Просекко'],
+      },
+    ];
+
+    const METHODS = ['Билд', 'Стир', 'Шейк', 'Слоями'];
+    const GLASSES = ['Рокс', 'Хайбол', 'Купе', 'Винный', 'Шот'];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE (localStorage)
+    // =========================================================================
+
+    const STORAGE_KEY = 'barmatrix_state_v1';
+
+    let appState = {
+      activeTab: 'builder', // 'builder' | 'blitz' | 'matrix'
+      learnedIds: [],       // array of cocktail ids
+      mistakeIds: [],       // array of cocktail ids to review
+      streak: 0,
+
+      // Builder state
+      builderFilter: 'all', // 'all' | 'mistakes' | formulaId
+      currentCocktailId: null,
+      selectedIngredients: [],
+      selectedMethod: null,
+      selectedGlass: null,
+      showHint: false,
+      builderSubmitted: false,
+      builderResult: null,
+
+      // Blitz state
+      blitzQuestions: [],
+      blitzIndex: 0,
+      blitzScore: 0,
+      blitzAnswered: false,
+      blitzSelectedOption: null,
+      blitzMistakes: [], // { question, correct, chosen, cocktailId }
+      blitzFinished: false,
+
+      // Matrix state
+      matrixSpiritFilter: 'Все',
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.learnedIds = Array.isArray(parsed.learnedIds) ? parsed.learnedIds : [];
+          appState.mistakeIds = Array.isArray(parsed.mistakeIds) ? parsed.mistakeIds : [];
+          appState.streak = typeof parsed.streak === 'number' ? parsed.streak : 0;
+        }
+      } catch (e) {
+        console.error('Ошибка чтения localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            learnedIds: appState.learnedIds,
+            mistakeIds: appState.mistakeIds,
+            streak: appState.streak,
+          })
+        );
+      } catch (e) {
+        console.error('Ошибка записи localStorage:', e);
+      }
+      updateHeaderUI();
+    }
+
+    function updateHeaderUI() {
+      const learnedCount = appState.learnedIds.length;
+      document.getElementById('header-learned').textContent = learnedCount;
+      document.getElementById('header-streak').textContent = appState.streak;
+      const pct = Math.round((learnedCount / COCKTAILS.length) * 100);
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & MODAL HELPERS
+    // =========================================================================
+
+    function switchTab(tab) {
+      appState.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.remove('bg-purpleAccent/15', 'text-purpleAccent', 'border', 'border-purpleAccent/30');
+        btn.classList.add('text-gray-400', 'hover:text-gray-200');
+      });
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-gray-400', 'hover:text-gray-200');
+        activeBtn.classList.add('bg-purpleAccent/15', 'text-purpleAccent', 'border', 'border-purpleAccent/30');
+      }
+
+      if (tab === 'builder' && !appState.currentCocktailId) {
+        pickNextBuilderCocktail();
+      }
+      if (tab === 'blitz' && appState.blitzQuestions.length === 0) {
+        startBlitzRound();
+      }
+
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showConfirmModal(title, text, onConfirm) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-text').textContent = text;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        confirmBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 4. MODE 1: BUILDER («Сборка»)
+    // =========================================================================
+
+    function getBuilderPool() {
+      if (appState.builderFilter === 'all') return COCKTAILS;
+      if (appState.builderFilter === 'mistakes') {
+        const pool = COCKTAILS.filter((c) => appState.mistakeIds.includes(c.id));
+        return pool.length > 0 ? pool : COCKTAILS;
+      }
+      return COCKTAILS.filter((c) => c.formula === appState.builderFilter);
+    }
+
+    function setBuilderFilter(filter) {
+      if (filter === 'mistakes' && appState.mistakeIds.length === 0) return;
+      appState.builderFilter = filter;
+      pickNextBuilderCocktail();
+      render();
+    }
+
+    function pickNextBuilderCocktail() {
+      const pool = getBuilderPool();
+      let candidates = pool.filter((c) => c.id !== appState.currentCocktailId);
+      if (candidates.length === 0) candidates = pool;
+
+      // Prioritize unlearned cocktails slightly
+      const unlearned = candidates.filter((c) => !appState.learnedIds.includes(c.id));
+      const finalPool = unlearned.length > 0 && Math.random() < 0.7 ? unlearned : candidates;
+
+      const chosen = finalPool[Math.floor(Math.random() * finalPool.length)];
+      appState.currentCocktailId = chosen.id;
+      appState.selectedIngredients = [];
+      appState.selectedMethod = null;
+      appState.selectedGlass = null;
+      appState.showHint = false;
+      appState.builderSubmitted = false;
+      appState.builderResult = null;
+    }
+
+    function toggleIngredient(name) {
+      if (appState.builderSubmitted) return;
+      const idx = appState.selectedIngredients.indexOf(name);
+      if (idx >= 0) {
+        appState.selectedIngredients.splice(idx, 1);
+      } else {
+        appState.selectedIngredients.push(name);
+      }
+      render();
+    }
+
+    function selectMethod(method) {
+      if (appState.builderSubmitted) return;
+      appState.selectedMethod = method;
+      render();
+    }
+
+    function selectGlass(glass) {
+      if (appState.builderSubmitted) return;
+      appState.selectedGlass = glass;
+      render();
+    }
+
+    function toggleHint() {
+      appState.showHint = !appState.showHint;
+      render();
+    }
+
+    function submitBuilderOrder() {
+      const cocktail = COCKTAILS.find((c) => c.id === appState.currentCocktailId);
+      if (!cocktail) return;
+
+      const required = new Set(cocktail.ingredients);
+      const chosen = new Set(appState.selectedIngredients);
+
+      const correctIng = cocktail.ingredients.filter((i) => chosen.has(i));
+      const missedIng = cocktail.ingredients.filter((i) => !chosen.has(i));
+      const extraIng = appState.selectedIngredients.filter((i) => !required.has(i));
+
+      const methodOk = appState.selectedMethod === cocktail.method;
+      const glassOk = appState.selectedGlass === cocktail.glass;
+      const isPerfect = missedIng.length === 0 && extraIng.length === 0 && methodOk && glassOk;
+
+      appState.builderSubmitted = true;
+      appState.builderResult = {
+        isPerfect,
+        correctIng,
+        missedIng,
+        extraIng,
+        methodOk,
+        glassOk,
+      };
+
+      if (isPerfect) {
+        appState.streak += 1;
+        if (!appState.learnedIds.includes(cocktail.id)) {
+          appState.learnedIds.push(cocktail.id);
+        }
+        appState.mistakeIds = appState.mistakeIds.filter((id) => id !== cocktail.id);
+      } else {
+        appState.streak = 0;
+        if (!appState.mistakeIds.includes(cocktail.id)) {
+          appState.mistakeIds.push(cocktail.id);
+        }
+      }
+
+      saveState();
+      render();
+    }
+
+    function nextBuilderOrder() {
+      // If user was in 'mistakes' filter and cleared all mistakes, switch back to 'all'
+      if (appState.builderFilter === 'mistakes' && appState.mistakeIds.length === 0) {
+        appState.builderFilter = 'all';
+      }
+      pickNextBuilderCocktail();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderBuilder() {
+      const cocktail = COCKTAILS.find((c) => c.id === appState.currentCocktailId) || COCKTAILS[0];
+      const formula = FORMULAS[cocktail.formula];
+      const res = appState.builderResult;
+
+      const filters = [
+        { id: 'all', label: `Все (${COCKTAILS.length})` },
+        { id: 'mistakes', label: `Ошибки (${appState.mistakeIds.length})`, disabled: appState.mistakeIds.length === 0 },
+        ...Object.values(FORMULAS).map((f) => ({ id: f.id, label: f.shortName })),
+      ];
+
+      const canSubmit = appState.selectedIngredients.length > 0 && appState.selectedMethod && appState.selectedGlass;
+
+      return `
+        <div class="space-y-4 fade-in">
+          <!-- Filter Bar -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${filters
+              .map((f) => {
+                const active = appState.builderFilter === f.id;
+                const disabledCls = f.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer';
+                const activeCls = active
+                  ? 'bg-purpleAccent text-white border-purpleAccent glow-purple'
+                  : 'bg-graphite text-gray-300 border-borderDark hover:border-gray-600';
+                return `
+                  <button onclick="setBuilderFilter('${f.id}')" ${f.disabled ? 'disabled' : ''}
+                    class="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${activeCls} ${disabledCls}">
+                    ${f.label}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+
+          <!-- Guest Order Card -->
+          <div class="bg-graphite border border-borderDark rounded-2xl p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-purpleAccent mb-1">
+                  <span class="w-2 h-2 rounded-full bg-purpleAccent animate-pulse"></span>
+                  Заказ гостя
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">${cocktail.name}</h2>
+              </div>
+
+              <button onclick="toggleHint()"
+                class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-azureAccent/10 border border-azureAccent/30 text-azureAccent text-xs font-semibold hover:bg-azureAccent/20 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                Подсказка
+              </button>
+            </div>
+
+            ${
+              appState.showHint
+                ? `
+              <div class="mt-3 p-3 rounded-xl bg-azureAccent/10 border border-azureAccent/30 text-xs sm:text-sm text-azureAccent fade-in">
+                <div class="font-bold mb-0.5">Формула: «${formula.name}»</div>
+                <div class="text-sky-200/90">${formula.rule}</div>
+              </div>
+            `
+                : ''
+            }
+
+            <!-- Shaker / Glass Tray -->
+            <div class="mt-4 pt-3.5 border-t border-borderDark">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-400">В шейкере / бокале:</span>
+                <span class="text-xs text-gray-500">
+                  ${appState.selectedMethod ? `<span class="text-purpleAccent font-semibold">${appState.selectedMethod}</span>` : 'Метод?'}
+                  •
+                  ${appState.selectedGlass ? `<span class="text-azureAccent font-semibold">${appState.selectedGlass}</span>` : 'Бокал?'}
+                </span>
+              </div>
+
+              <div class="min-h-[44px] flex flex-wrap gap-1.5 items-center">
+                ${
+                  appState.selectedIngredients.length === 0
+                    ? `<span class="text-xs text-gray-500 italic">Выбирай ингредиенты ниже тапами...</span>`
+                    : appState.selectedIngredients
+                        .map((ing) => {
+                          let chipStyle = 'bg-purpleAccent/20 border-purpleAccent/50 text-purple-100';
+                          if (appState.builderSubmitted) {
+                            if (res.correctIng.includes(ing)) {
+                              chipStyle = 'bg-emeraldAccent/20 border-emeraldAccent text-emerald-200';
+                            } else {
+                              chipStyle = 'bg-redAccent/20 border-redAccent text-red-200 line-through';
+                            }
+                          }
+                          return `
+                            <button onclick="toggleIngredient('${ing}')"
+                              class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition ${chipStyle}">
+                              ${ing}
+                              ${!appState.builderSubmitted ? '<span class="opacity-60 text-[10px]">✕</span>' : ''}
+                            </button>
+                          `;
+                        })
+                        .join('')
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- RESULT / TTK CARD (Shown after submit) -->
+          ${
+            appState.builderSubmitted
+              ? `
+            <div class="rounded-2xl border p-4 sm:p-5 fade-in ${
+              res.isPerfect
+                ? 'bg-emeraldAccent/10 border-emeraldAccent/40 glow-emerald'
+                : 'bg-graphite border-amberAccent/50'
+            }">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  ${
+                    res.isPerfect
+                      ? `<span class="w-7 h-7 rounded-full bg-emeraldAccent text-obsidian flex items-center justify-center font-bold">✓</span>
+                         <div>
+                           <div class="text-base font-extrabold text-emeraldAccent">Идеальная подача!</div>
+                           <div class="text-xs text-emerald-200/80">Коктейль засчитан в прогресс</div>
+                         </div>`
+                      : `<span class="w-7 h-7 rounded-full bg-amberAccent text-obsidian flex items-center justify-center font-bold">!</span>
+                         <div>
+                           <div class="text-base font-extrabold text-amberAccent">Есть неточности</div>
+                           <div class="text-xs text-gray-400">Добавлен в раздел «Ошибки» на повтор</div>
+                         </div>`
+                  }
+                </div>
+              </div>
+
+              ${
+                !res.isPerfect
+                  ? `
+                <div class="space-y-1.5 mb-4 text-xs bg-obsidian/70 p-3 rounded-xl border border-borderDark">
+                  ${
+                    res.missedIng.length > 0
+                      ? `<div class="text-amberAccent"><span class="font-bold">Пропущено:</span> ${res.missedIng.join(', ')}</div>`
+                      : ''
+                  }
+                  ${
+                    res.extraIng.length > 0
+                      ? `<div class="text-redAccent"><span class="font-bold">Лишнее:</span> ${res.extraIng.join(', ')}</div>`
+                      : ''
+                  }
+                  ${
+                    !res.methodOk
+                      ? `<div class="text-redAccent"><span class="font-bold">Метод:</span> выбрано «${appState.selectedMethod}», нужно «${cocktail.method}»</div>`
+                      : ''
+                  }
+                  ${
+                    !res.glassOk
+                      ? `<div class="text-redAccent"><span class="font-bold">Бокал:</span> выбрано «${appState.selectedGlass}», нужно «${cocktail.glass}»</div>`
+                      : ''
+                  }
+                </div>
+              `
+                  : ''
+              }
+
+              <!-- Exact TTK -->
+              <div class="bg-obsidian/80 rounded-xl p-3.5 border border-borderDark">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Точная ТТК • ${cocktail.name}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3">
+                  ${cocktail.recipe
+                    .map(
+                      (r) => `
+                    <div class="flex items-center justify-between text-xs bg-graphite px-2.5 py-1.5 rounded-lg border border-borderDark/70">
+                      <span class="text-gray-200 font-medium">${r.name}</span>
+                      <span class="text-azureAccent font-bold">${r.amount}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs text-gray-300 pt-2 border-t border-borderDark/70">
+                  <span class="px-2 py-1 rounded-md bg-graphite border border-borderDark">Метод: <b class="text-white">${cocktail.method}</b></span>
+                  <span class="px-2 py-1 rounded-md bg-graphite border border-borderDark">Бокал: <b class="text-white">${cocktail.glass}</b></span>
+                  <span class="px-2 py-1 rounded-md bg-graphite border border-borderDark">Гарниш: <b class="text-white">${cocktail.garnish}</b></span>
+                </div>
+              </div>
+
+              <button onclick="nextBuilderOrder()"
+                class="mt-4 w-full py-3.5 rounded-xl bg-emeraldAccent hover:bg-emerald-400 text-obsidian font-extrabold text-sm transition shadow-lg">
+                Следующий заказ →
+              </button>
+            </div>
+          `
+              : ''
+          }
+
+          <!-- INGREDIENT PICKER -->
+          <div class="space-y-3 ${appState.builderSubmitted ? 'opacity-60 pointer-events-none' : ''}">
+            ${INGREDIENT_GROUPS.map(
+              (group) => `
+              <div class="bg-graphite border border-borderDark rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">${group.title}</div>
+                <div class="flex flex-wrap gap-2">
+                  ${group.items
+                    .map((item) => {
+                      const selected = appState.selectedIngredients.includes(item);
+                      let cls = selected
+                        ? 'bg-purpleAccent text-white border-purpleAccent glow-purple'
+                        : 'bg-obsidian text-gray-200 border-borderDark hover:border-gray-600';
+
+                      if (appState.builderSubmitted) {
+                        if (res.correctIng.includes(item)) cls = 'bg-emeraldAccent/20 text-emeraldAccent border-emeraldAccent';
+                        else if (res.missedIng.includes(item)) cls = 'bg-amberAccent/20 text-amberAccent border-amberAccent';
+                        else if (res.extraIng.includes(item)) cls = 'bg-redAccent/20 text-redAccent border-redAccent';
+                      }
+
+                      return `
+                        <button onclick="toggleIngredient('${item}')"
+                          class="px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition active:scale-95 ${cls}">
+                          ${item}
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
+            ).join('')}
+
+            <!-- METHOD & GLASS SELECTORS -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Method -->
+              <div class="bg-graphite border border-borderDark rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">Метод приготовления</div>
+                <div class="grid grid-cols-2 gap-2">
+                  ${METHODS.map((m) => {
+                    const active = appState.selectedMethod === m;
+                    let cls = active
+                      ? 'bg-purpleAccent text-white border-purpleAccent glow-purple'
+                      : 'bg-obsidian text-gray-200 border-borderDark hover:border-gray-600';
+                    if (appState.builderSubmitted) {
+                      if (m === cocktail.method) cls = 'bg-emeraldAccent/20 text-emeraldAccent border-emeraldAccent';
+                      else if (active && m !== cocktail.method) cls = 'bg-redAccent/20 text-redAccent border-redAccent';
+                    }
+                    return `
+                      <button onclick="selectMethod('${m}')"
+                        class="py-3 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition active:scale-95 ${cls}">
+                        ${m}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Glass -->
+              <div class="bg-graphite border border-borderDark rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">Бокал подачи</div>
+                <div class="flex flex-wrap gap-2">
+                  ${GLASSES.map((g) => {
+                    const active = appState.selectedGlass === g;
+                    let cls = active
+                      ? 'bg-azureAccent text-obsidian border-azureAccent font-bold glow-azure'
+                      : 'bg-obsidian text-gray-200 border-borderDark hover:border-gray-600';
+                    if (appState.builderSubmitted) {
+                      if (g === cocktail.glass) cls = 'bg-emeraldAccent/20 text-emeraldAccent border-emeraldAccent';
+                      else if (active && g !== cocktail.glass) cls = 'bg-redAccent/20 text-redAccent border-redAccent';
+                    }
+                    return `
+                      <button onclick="selectGlass('${g}')"
+                        class="flex-1 min-w-[76px] py-3 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition active:scale-95 ${cls}">
+                        ${g}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBMIT BUTTON -->
+          ${
+            !appState.builderSubmitted
+              ? `
+            <button onclick="submitBuilderOrder()" ${!canSubmit ? 'disabled' : ''}
+              class="w-full py-4 rounded-2xl font-extrabold text-sm sm:text-base transition shadow-lg ${
+                canSubmit
+                  ? 'bg-emeraldAccent hover:bg-emerald-400 text-obsidian glow-emerald active:scale-[0.99]'
+                  : 'bg-graphite border border-borderDark text-gray-500 cursor-not-allowed'
+              }">
+              ${canSubmit ? 'Отдать заказ' : 'Выбери ингредиенты, метод и бокал'}
+            </button>
+          `
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. MODE 2: BLITZ («Блиц» — 10 questions)
+    // =========================================================================
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateBlitzQuestion(cocktail) {
+      const types = ['base', 'method', 'glass', 'formula', 'extra'];
+      const type = types[Math.floor(Math.random() * types.length)];
+
+      if (type === 'base') {
+        const allBases = ['Бурбон', 'Белый ром', 'Текила', 'Водка', 'Джин', 'Амаретто', 'Апероль', 'Ликёр бузины', 'Кофейный ликёр'];
+        const correct = cocktail.baseSpirit;
+        const distractors = shuffle(allBases.filter((b) => b !== correct)).slice(0, 3);
+        return {
+          cocktailId: cocktail.id,
+          badge: 'База',
+          prompt: `Какой базовый алкоголь в коктейле ${cocktail.name}?`,
+          options: shuffle([correct, ...distractors]),
+          correct,
+        };
+      }
+
+      if (type === 'method') {
+        return {
+          cocktailId: cocktail.id,
+          badge: 'Метод',
+          prompt: `Каким методом готовится ${cocktail.name}?`,
+          options: shuffle([...METHODS]),
+          correct: cocktail.method,
+        };
+      }
+
+      if (type === 'glass') {
+        const distractors = shuffle(GLASSES.filter((g) => g !== cocktail.glass)).slice(0, 3);
+        return {
+          cocktailId: cocktail.id,
+          badge: 'Подача',
+          prompt: `В какой бокал подаётся ${cocktail.name}?`,
+          options: shuffle([cocktail.glass, ...distractors]),
+          correct: cocktail.glass,
+        };
+      }
+
+      if (type === 'formula') {
+        const correct = FORMULAS[cocktail.formula].name;
+        const allFormulaNames = Object.values(FORMULAS).map((f) => f.name);
+        const distractors = shuffle(allFormulaNames.filter((n) => n !== correct)).slice(0, 3);
+        return {
+          cocktailId: cocktail.id,
+          badge: 'Формула',
+          prompt: `К какой формуле относится ${cocktail.name}?`,
+          options: shuffle([correct, ...distractors]),
+          correct,
+        };
+      }
+
+      // type === 'extra': which ingredient is NOT in this cocktail?
+      const allIngs = INGREDIENT_GROUPS.flatMap((g) => g.items);
+      const notInCocktail = allIngs.filter((i) => !cocktail.ingredients.includes(i));
+      const extraItem = notInCocktail[Math.floor(Math.random() * notInCocktail.length)];
+      const realItems = shuffle(cocktail.ingredients).slice(0, 3);
+      // If cocktail has only 2 ingredients (e.g., Dry Martini, G&T), fallback to 'glass'
+      if (realItems.length < 3) {
+        const distractors = shuffle(GLASSES.filter((g) => g !== cocktail.glass)).slice(0, 3);
+        return {
+          cocktailId: cocktail.id,
+          badge: 'Подача',
+          prompt: `В какой бокал подаётся ${cocktail.name}?`,
+          options: shuffle([cocktail.glass, ...distractors]),
+          correct: cocktail.glass,
+        };
+      }
+      return {
+        cocktailId: cocktail.id,
+        badge: 'Лишний ингредиент',
+        prompt: `Какой ингредиент ЛИШНИЙ в рецепте ${cocktail.name}?`,
+        options: shuffle([extraItem, ...realItems]),
+        correct: extraItem,
+      };
+    }
+
+    function startBlitzRound(customCocktailIds = null) {
+      let pool = COCKTAILS;
+      if (customCocktailIds && customCocktailIds.length > 0) {
+        pool = COCKTAILS.filter((c) => customCocktailIds.includes(c.id));
+      }
+      const selected = shuffle(pool).slice(0, Math.min(10, pool.length));
+      // If fewer than 10 (e.g. repeating mistakes), just use those
+      appState.blitzQuestions = selected.map((c) => generateBlitzQuestion(c));
+      appState.blitzIndex = 0;
+      appState.blitzScore = 0;
+      appState.blitzAnswered = false;
+      appState.blitzSelectedOption = null;
+      appState.blitzMistakes = [];
+      appState.blitzFinished = false;
+      render();
+    }
+
+    function answerBlitz(option) {
+      if (appState.blitzAnswered) return;
+      const q = appState.blitzQuestions[appState.blitzIndex];
+      appState.blitzAnswered = true;
+      appState.blitzSelectedOption = option;
+
+      if (option === q.correct) {
+        appState.blitzScore += 1;
+        appState.streak += 1;
+      } else {
+        appState.streak = 0;
+        appState.blitzMistakes.push({
+          prompt: q.prompt,
+          correct: q.correct,
+          chosen: option,
+          cocktailId: q.cocktailId,
+        });
+        if (!appState.mistakeIds.includes(q.cocktailId)) {
+          appState.mistakeIds.push(q.cocktailId);
+        }
+      }
+
+      saveState();
+      render();
+
+      setTimeout(() => {
+        if (appState.activeTab !== 'blitz') return;
+        if (appState.blitzIndex + 1 < appState.blitzQuestions.length) {
+          appState.blitzIndex += 1;
+          appState.blitzAnswered = false;
+          appState.blitzSelectedOption = null;
+        } else {
+          appState.blitzFinished = true;
+        }
+        render();
+      }, 850);
+    }
+
+    function repeatBlitzMistakes() {
+      const ids = [...new Set(appState.blitzMistakes.map((m) => m.cocktailId))];
+      startBlitzRound(ids);
+    }
+
+    function renderBlitz() {
+      if (appState.blitzFinished) {
+        const total = appState.blitzQuestions.length;
+        const pct = Math.round((appState.blitzScore / total) * 100);
+        return `
+          <div class="space-y-4 fade-in">
+            <div class="bg-graphite border border-borderDark rounded-2xl p-6 text-center">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-purpleAccent/15 border border-purpleAccent/40 text-purpleAccent text-2xl font-extrabold mb-3 glow-purple">
+                ${pct}%
+              </div>
+              <h2 class="text-2xl font-extrabold text-white">Раунд завершён!</h2>
+              <p class="text-sm text-gray-400 mt-1">Верных ответов: <b class="text-emeraldAccent">${appState.blitzScore}</b> из ${total}</p>
+
+              <div class="flex flex-col sm:flex-row gap-2.5 mt-6">
+                ${
+                  appState.blitzMistakes.length > 0
+                    ? `<button onclick="repeatBlitzMistakes()" class="flex-1 py-3.5 px-4 rounded-xl bg-amberAccent text-obsidian font-extrabold text-sm hover:bg-amber-400 transition">
+                        Повторить ошибки (${appState.blitzMistakes.length})
+                      </button>`
+                    : ''
+                }
+                <button onclick="startBlitzRound()" class="flex-1 py-3.5 px-4 rounded-xl bg-purpleAccent text-white font-extrabold text-sm hover:bg-violet-500 transition glow-purple">
+                  Новый раунд (10 вопросов)
+                </button>
+              </div>
+            </div>
+
+            ${
+              appState.blitzMistakes.length > 0
+                ? `
+              <div class="bg-graphite border border-borderDark rounded-2xl p-4 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-gray-400">Разбор ошибок</div>
+                ${appState.blitzMistakes
+                  .map(
+                    (m) => `
+                  <div class="p-3 rounded-xl bg-obsidian border border-borderDark text-xs sm:text-sm">
+                    <div class="font-semibold text-white mb-1">${m.prompt}</div>
+                    <div class="flex flex-wrap gap-3 text-xs">
+                      <span class="text-redAccent">Твой ответ: <b>${m.chosen}</b></span>
+                      <span class="text-emeraldAccent">Верно: <b>${m.correct}</b></span>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      const q = appState.blitzQuestions[appState.blitzIndex];
+      const total = appState.blitzQuestions.length;
+      const progressPct = Math.round(((appState.blitzIndex) / total) * 100);
+
+      return `
+        <div class="space-y-4 fade-in">
+          <!-- Blitz Progress -->
+          <div class="bg-graphite border border-borderDark rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-gray-400 mb-2">
+              <span>Вопрос ${appState.blitzIndex + 1} из ${total}</span>
+              <span class="text-emeraldAccent">Счёт: ${appState.blitzScore}</span>
+            </div>
+            <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden">
+              <div class="h-full bg-purpleAccent transition-all duration-300" style="width: ${progressPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="bg-graphite border border-borderDark rounded-2xl p-5 sm:p-6">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-azureAccent/10 border border-azureAccent/30 text-azureAccent text-[11px] font-bold uppercase tracking-wider mb-3">
+              ${q.badge}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+              ${q.prompt}
+            </h2>
+          </div>
+
+          <!-- 4 Options -->
+          <div class="grid grid-cols-1 gap-2.5">
+            ${q.options
+              .map((opt) => {
+                let cls = 'bg-graphite border-borderDark text-gray-100 hover:border-purpleAccent/60';
+                if (appState.blitzAnswered) {
+                  if (opt === q.correct) {
+                    cls = 'bg-emeraldAccent/20 border-emeraldAccent text-emerald-200 glow-emerald';
+                  } else if (opt === appState.blitzSelectedOption) {
+                    cls = 'bg-redAccent/20 border-redAccent text-red-200';
+                  } else {
+                    cls = 'bg-graphite/50 border-borderDark text-gray-500';
+                  }
+                }
+                return `
+                  <button onclick="answerBlitz('${opt.replace(/'/g, "\\'")}')" ${appState.blitzAnswered ? 'disabled' : ''}
+                    class="w-full text-left px-4 py-4 rounded-2xl border text-sm sm:text-base font-bold transition active:scale-[0.99] ${cls}">
+                    ${opt}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MODE 3: MATRIX («Матрица» — System Cheat Sheet)
+    // =========================================================================
+
+    const SPIRIT_FILTERS = ['Все', 'Джин', 'Водка', 'Ром', 'Бурбон/Виски', 'Текила', 'Ликёры'];
+
+    function setMatrixSpiritFilter(spirit) {
+      appState.matrixSpiritFilter = spirit;
+      render();
+    }
+
+    function toggleLearned(cocktailId) {
+      const idx = appState.learnedIds.indexOf(cocktailId);
+      if (idx >= 0) {
+        appState.learnedIds.splice(idx, 1);
+      } else {
+        appState.learnedIds.push(cocktailId);
+        appState.mistakeIds = appState.mistakeIds.filter((id) => id !== cocktailId);
+      }
+      saveState();
+      render();
+    }
+
+    function confirmResetProgress() {
+      showConfirmModal(
+        'Сбросить прогресс?',
+        'Все отметки «Выучил», список ошибок и текущая серия будут обнулены. Это действие нельзя отменить.',
+        () => {
+          appState.learnedIds = [];
+          appState.mistakeIds = [];
+          appState.streak = 0;
+          saveState();
+          render();
+        }
+      );
+    }
+
+    function renderMatrix() {
+      const filtered =
+        appState.matrixSpiritFilter === 'Все'
+          ? COCKTAILS
+          : COCKTAILS.filter((c) => c.baseCategory === appState.matrixSpiritFilter);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- Base Spirit Filter -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${SPIRIT_FILTERS.map((s) => {
+              const active = appState.matrixSpiritFilter === s;
+              return `
+                <button onclick="setMatrixSpiritFilter('${s}')"
+                  class="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
+                    active
+                      ? 'bg-purpleAccent text-white border-purpleAccent glow-purple'
+                      : 'bg-graphite text-gray-300 border-borderDark hover:border-gray-600'
+                  }">
+                  ${s}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Grouped by 5 Formulas -->
+          ${Object.values(FORMULAS)
+            .map((formula) => {
+              const items = filtered.filter((c) => c.formula === formula.id);
+              if (items.length === 0) return '';
+
+              return `
+                <section class="space-y-3">
+                  <!-- Formula Schema Header -->
+                  <div class="rounded-2xl border p-4 ${formula.bg}">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <h3 class="text-base font-extrabold ${formula.color}">Формула: ${formula.name}</h3>
+                      <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-obsidian/60 text-gray-300">${items.length} шт.</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold text-white mb-1">${formula.ratio}</div>
+                    <p class="text-xs text-gray-300/90 leading-relaxed">${formula.rule}</p>
+                  </div>
+
+                  <!-- Cocktail Cards -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${items
+                      .map((c) => {
+                        const isLearned = appState.learnedIds.includes(c.id);
+                        return `
+                          <div class="bg-graphite border rounded-2xl p-4 flex flex-col justify-between transition ${
+                            isLearned ? 'border-emeraldAccent/50' : 'border-borderDark'
+                          }">
+                            <div>
+                              <div class="flex items-start justify-between gap-2 mb-2.5">
+                                <h4 class="text-base font-extrabold text-white">${c.name}</h4>
+                                <button onclick="toggleLearned('${c.id}')"
+                                  class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                                    isLearned
+                                      ? 'bg-emeraldAccent/20 border-emeraldAccent text-emeraldAccent'
+                                      : 'bg-obsidian border-borderDark text-gray-400 hover:text-white'
+                                  }">
+                                  ${isLearned ? '✓ Выучил' : 'Выучил'}
+                                </button>
+                              </div>
+
+                              <ul class="space-y-1 mb-3">
+                                ${c.recipe
+                                  .map(
+                                    (r) => `
+                                  <li class="flex items-center justify-between text-xs border-b border-borderDark/50 pb-1 last:border-0">
+                                    <span class="text-gray-300">${r.name}</span>
+                                    <span class="text-azureAccent font-semibold">${r.amount}</span>
+                                  </li>
+                                `
+                                  )
+                                  .join('')}
+                              </ul>
+                            </div>
+
+                            <div class="pt-2 border-t border-borderDark flex flex-wrap gap-1.5 text-[11px]">
+                              <span class="px-2 py-0.5 rounded-md bg-obsidian text-purpleAccent font-semibold">${c.method}</span>
+                              <span class="px-2 py-0.5 rounded-md bg-obsidian text-azureAccent font-semibold">${c.glass}</span>
+                              <span class="px-2 py-0.5 rounded-md bg-obsidian text-gray-400">Гарниш: ${c.garnish}</span>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </section>
+              `;
+            })
+            .join('')}
+
+          <!-- Reset Progress -->
+          <div class="pt-4 border-t border-borderDark flex justify-center">
+            <button onclick="confirmResetProgress()"
+              class="px-4 py-2.5 rounded-xl bg-graphite border border-redAccent/30 text-redAccent text-xs font-semibold hover:bg-redAccent/10 transition">
+              Сбросить весь прогресс
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. MAIN RENDER & INIT
+    // =========================================================================
+
+    function render() {
+      const main = document.getElementById('app-main');
+      if (appState.activeTab === 'builder') {
+        main.innerHTML = renderBuilder();
+      } else if (appState.activeTab === 'blitz') {
+        main.innerHTML = renderBlitz();
+      } else if (appState.activeTab === 'matrix') {
+        main.innerHTML = renderMatrix();
+      }
+    }
+
+    window.onload = function () {
+      loadState();
+      updateHeaderUI();
+      pickNextBuilderCocktail();
+      switchTab('builder');
+    };
+  </script>
+</body>
+</html>
